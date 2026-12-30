@@ -1,0 +1,11 @@
+// Permite abrir la app sin internet
+const C='gastos-v2';
+const BASE=['./','index.html','styles.css','config.js','icons.js','db.js','app.js','manifest.webmanifest','icon-192.png','icon-512.png','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'];
+const LIB=['cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(BASE.map(u=>c.add(u).catch(()=>{})))))});
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url),own=u.origin===location.origin;
+ if(r.method!=='GET'||(!own&&!LIB.includes(u.hostname)))return;
+ const keep=res=>{if(res.ok||res.type==='opaque'){const copy=res.clone();caches.open(C).then(c=>c.put(r,copy))}return res};
+ // archivos propios: primero internet, para recibir cambios; librerías y letras: primero lo guardado
+ e.respondWith(own?fetch(r).then(keep).catch(()=>caches.match(r,{ignoreSearch:true})):caches.match(r).then(h=>h||fetch(r).then(keep)))});

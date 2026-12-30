@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MuniFlow</title>
+<meta name="theme-color" content="#000699">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<div id="gate" hidden><form id="login" class="card">
+ <h1>MuniFlow</h1>
+ <label>Correo<input id="mail" type="email" autocomplete="username" required></label>
+ <label>Contraseña<input id="pass" type="password" autocomplete="current-password" minlength="8" required></label>
+ <button class="on">Ingresar</button>
+ <button type="button" id="signup">Crear mi cuenta</button>
+ <p id="gmsg" role="status"></p>
+</form></div>
+<dialog id="cfg" aria-label="Configuración"><div class="form">
+ <h2>Tarjetas</h2><label>Nombre de la primera<input id="t1" maxlength="30"></label><label>Nombre de la segunda<input id="t2" maxlength="30"></label>
+ <button type="button" class="on" id="savet">Guardar nombres</button>
+ <h2>Renombrar categoría</h2><label>Categoría<select id="rf"></select></label><label>Nombre nuevo<input id="rt" maxlength="40"></label>
+ <button type="button" class="on" id="ren">Renombrar en todos los meses</button>
+ <span class="mut">"Gastos fijos" no se puede renombrar porque la app la usa para copiarlos cada mes.</span>
+ <h2>Eliminar categoría</h2><label>Categoría<select id="df"></select></label><label>Sus gastos de ahora en adelante pasan a<select id="dt"></select></label>
+ <button type="button" id="delc" class="danger">Eliminar</button>
+ <span class="mut">Cambia este mes y los siguientes. Los meses anteriores quedan como están.</span>
+ <h2>Tus datos</h2>
+ <button type="button" id="exp2">Descargar copia (para Excel)</button>
+ <button type="button" id="bak">Descargar respaldo completo</button>
+ <button type="button" id="imp">Importar un respaldo</button><input type="file" id="impf" accept=".json" hidden>
+ <span class="mut">Importar reemplaza los meses que estén en el archivo.</span>
+ <button type="button" id="out">Cerrar sesión</button>
+ <p class="mut" id="cmsg" role="status"></p>
+ <button type="button" id="cclose">Cerrar</button>
+</div></dialog>
+<div id="splash"><svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" style="fill:var(--acc)"/><path d="M26 68V50M48 68V28M70 68V40" style="stroke:var(--accfg);stroke-width:11;stroke-linecap:round"/></svg>MuniFlow</div>
+<div class="wrap">
+ <p id="msg" role="status">Cargando tus datos…</p>
+ <main class="view" id="home">
+ <div class="col">
+  <div class="month"><button data-step="-1" aria-label="Mes anterior"></button><strong id="mlabel"></strong><button data-step="1" aria-label="Mes siguiente"></button><button id="gear" aria-label="Configuración">⚙</button></div>
+  <div class="card hero"><span class="mut">[GASTOS]</span><span id="sync" class="mut" role="status" hidden></span><b id="total">–</b><span class="mut" id="last"></span></div>
+  <div class="card" id="mc"><div class="mini" id="mini"></div></div>
+  <button id="copy" class="on" hidden></button>
+ </div>
+ <div class="col">
+  <details id="dF"><summary><span class="t">Gastos fijos<small id="sF"></small></span></summary><ul id="lF"></ul></details>
+  <details id="d1"><summary><span class="t"><span id="cn1">Tarjeta 1</span><small id="s1"></small></span><button type="button" class="paid" id="b1"></button></summary><ul id="l1"></ul></details>
+  <details id="d2"><summary><span class="t"><span id="cn2">Tarjeta 2</span><small id="s2"></small></span><button type="button" class="paid" id="b2"></button></summary><ul id="l2"></ul></details>
+  <details id="dG" open><summary><span class="t">Gastos<small id="sG"></small></span></summary><ul id="lG"></ul></details>
+ </div>
+ </main>
+ <main class="view" id="balance" hidden>
+  <div class="two"><select id="mo" aria-label="Mes"></select><select id="yr" aria-label="Año"></select></div>
+  <div class="two">
+   <div class="card kpi"><span>Gastos totales</span><b id="k1">–</b></div>
+   <div class="card kpi"><span>% del sueldo</span><b id="k2">–</b></div>
+   <div class="card kpi wide"><span>% final (con todos los ingresos)</span><b id="k3">–</b><span id="left"></span></div>
+  </div>
+  <details id="dI"><summary><span class="t">Ingresos<small id="sI"></small></span></summary><div class="inc">
+     <label>Sueldo<input data-i="s" inputmode="decimal"></label><label>Inversiones<input data-i="r" inputmode="decimal"></label>
+     <label>Reintegros<input data-i="g" inputmode="decimal"></label><label>Otros<input data-i="e" inputmode="decimal"></label></div></details>
+  <div class="card"><h2 class="dot">Por categoría</h2><span class="mut">(% del sueldo)</span><div id="cats"></div></div>
+  <div class="card"><h2 class="dot">Comparar con</h2><select id="vs" aria-label="Mes a comparar"></select><p id="resume"></p><div id="cmp"></div></div>
+  <div class="card"><h2 id="yt" class="dot">Año</h2><div id="year"></div></div>
+  <button id="exp" hidden>Descargar copia de todo (para Excel)</button>
+ </main>
+</div>
+<nav>
+ <button id="nh" class="cur" aria-current="page"><span></span>Inicio</button>
+ <button id="plus"><span></span>Agregar</button>
+ <button id="nb"><span></span>Balance</button>
+</nav>
+<dialog id="addd" aria-label="Agregar gasto"><form class="form" id="f" autocomplete="off">
+ <input id="n" placeholder="¿Qué compraste?" aria-label="Qué compraste"><div id="sug" hidden></div>
+ <input id="p" inputmode="decimal" placeholder="$ Precio" aria-label="Precio">
+ <span class="mut">Categoría</span><div class="chips" id="chips"></div>
+ <input id="nc" placeholder="Nombre de la categoría nueva" hidden>
+ <span class="mut">Cómo lo pagaste</span><div class="chips" id="pay"></div>
+ <div class="two"><label>Cantidad de cuotas<input id="cq" inputmode="numeric" placeholder="Sin cuotas"></label><label>Cuota de este mes<input id="cn" inputmode="numeric" placeholder="1"></label></div>
+ <span class="mut">Si es en cuotas, en precio va lo que pagás por mes.</span>
+ <p id="err" role="alert"></p>
+ <div class="two"><button class="on">Añadir</button><button type="button" id="cancel">Cancelar</button></div>
+</form></dialog>
+<dialog id="dlg"><form method="dialog" class="form">
+ <label>Nombre<input id="en"></label><label>Precio<input id="ep" inputmode="decimal"></label><label>Categoría<select id="ec"></select></label>
+ <label>Pago<select id="et"></select></label>
+ <div class="two"><label>Cantidad de cuotas<input id="eQ" inputmode="numeric"></label><label>Cuota de este mes<input id="eq" inputmode="numeric"></label></div>
+ <label><input type="checkbox" id="ex" style="width:auto"> No sumar en los totales</label>
+ <div class="two"><button value="ok" class="on">Guardar</button><button value="no">Cancelar</button></div>
+ <button value="del" id="edel" class="danger">Borrar</button>
+</form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="icons.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body></html>
