@@ -350,7 +350,7 @@ document.addEventListener('visibilitychange',()=>{const d=new Date();if(!documen
 
 // ---------- íconos ----------
 const CHEV=['....kk..','...kmk..','..kmmk..','.kmmk...','kmmk....','kmmk....','.kmmk...','..kmmk..','...kmk..','....kk..'];
-document.querySelectorAll('[data-step]').forEach(b=>{b.innerHTML=pix(CHEV,['#0b1a44','#0b1a44','#0b1a44']);if(+b.dataset.step>0)b.firstChild.style.transform='scaleX(-1)'});
+document.querySelectorAll('[data-step]').forEach(b=>{b.innerHTML=pix(CHEV,['#14233a','#14233a','#14233a']);if(+b.dataset.step>0)b.firstChild.style.transform='scaleX(-1)'});
 $('gear').innerHTML=pix(GEAR,BLUE);
 [['dF',HOME,ORG],['d1',CARD,PINK],['d2',CARD,GREEN],['dG',BAG,BLUE],['dI',COIN,GREEN]].forEach(([id,m,c])=>document.querySelector('#'+id+' summary').insertAdjacentHTML('afterbegin',pix(m,c)));
 const MONO={
