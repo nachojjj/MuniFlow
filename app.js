@@ -365,9 +365,12 @@ for(const [id,m] of Object.entries(MONO)){let d='';m.forEach((r,y)=>[...r].forEa
  $('plus').addEventListener('click',()=>{prev=tabs.find(t=>t.classList.contains('cur'))||prev;tabs.forEach(t=>t.classList.toggle('cur',t===$('plus')))});
  $('addd').addEventListener('close',()=>tabs.forEach(t=>t.classList.toggle('cur',t===(prev||tabs[0]))))}
 
-// ---------- PC: paneles abiertos y atajos a la vista ----------
+// ---------- PC: paneles abiertos al entrar; se pueden cerrar y queda recordado ----------
 const desk=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
-const layout=()=>{if(desk.matches)document.querySelectorAll('details').forEach(d=>d.open=true)};
+const closed=()=>{try{return JSON.parse(localStorage.getItem('muniflow:cerradas'))||[]}catch(e){return[]}};
+const layout=()=>{if(desk.matches){const c=closed();document.querySelectorAll('details').forEach(d=>d.open=!c.includes(d.id))}};
+document.querySelectorAll('details>summary').forEach(s=>s.addEventListener('click',e=>{if(!desk.matches||e.target.closest('button'))return;
+ const d=s.parentElement,c=closed().filter(i=>i!==d.id);if(d.open)c.push(d.id);try{localStorage.setItem('muniflow:cerradas',JSON.stringify(c))}catch(e){}}));
 desk.addEventListener('change',layout);layout();
 
 // ---------- arranque ----------

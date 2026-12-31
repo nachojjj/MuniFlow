@@ -153,7 +153,7 @@ nav .pi{width:28px;height:24px}
  #home>.col:first-child{position:sticky;top:24px}
  #dG{order:-1}
  .keys{grid-template-columns:1fr}
- summary{cursor:default;pointer-events:none}summary::before{display:none}summary button{pointer-events:auto}
+ summary:hover{background:#eef2ff;border-radius:11px}
  li{padding:5px 14px;min-height:42px}
  li:hover:not(.owed):not(.owe):not(.ok):not(.mut){background:#eef2ff}
  li .nm{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:center;min-height:32px}
