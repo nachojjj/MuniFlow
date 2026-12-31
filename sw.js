@@ -1,6 +1,6 @@
 // Permite abrir la app sin internet
-const C='muniflow-v4';
-const BASE=['./','index.html','styles.css','config.js','icons.js','db.js','app.js','manifest.webmanifest','logo-192.png','logo-512.png','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'];
+const C='muniflow-v5';
+const BASE=['./','index.html','styles.css','config.js','icons.js','db.js','app.js','manifest.webmanifest','logo-192.png','logo-512.png','icono-android-192.png','icono-android-512.png','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'];
 const LIB=['cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(BASE.map(u=>c.add(u).catch(()=>{})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
