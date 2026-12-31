@@ -4,11 +4,12 @@
 <title>MuniFlow</title>
 <meta name="theme-color" content="#000699">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="logo-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head><body>
 <div id="gate" hidden><form id="login" class="card">
+ <img src="logo-192.png" alt="" width="96" height="96">
  <h1>MuniFlow</h1>
  <label>Correo<input id="mail" type="email" autocomplete="username" required></label>
  <label>Contraseña<input id="pass" type="password" autocomplete="current-password" minlength="8" required></label>
@@ -35,7 +36,7 @@
  <p class="mut" id="cmsg" role="status"></p>
  <button type="button" id="cclose">Cerrar</button>
 </div></dialog>
-<div id="splash"><svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="24" style="fill:var(--acc)"/><path d="M26 68V50M48 68V28M70 68V40" style="stroke:var(--accfg);stroke-width:11;stroke-linecap:round"/></svg>MuniFlow</div>
+<div id="splash"><img src="logo-512.png" alt="" width="160" height="160">MuniFlow</div>
 <div class="wrap">
  <p id="msg" role="status">Cargando tus datos…</p>
  <main class="view" id="home">
@@ -78,10 +79,12 @@
  </main>
 </div>
 <nav>
+ <div class="brand"><img src="logo-192.png" alt="" width="48" height="48">MuniFlow</div>
  <button id="nh" class="cur" aria-current="page"><span></span>Inicio</button>
  <button id="plus"><span></span>Agregar</button>
  <button id="nb"><span></span>Balance</button>
  <button id="nd"><span></span>División</button>
+ <p class="keys-help">N: agregar gasto<br>← →: cambiar de mes</p>
 </nav>
 <dialog id="addd" aria-label="Agregar gasto"><form class="form" id="f" autocomplete="off">
  <input id="n" placeholder="¿Qué compraste?" aria-label="Qué compraste"><div id="sug" hidden></div>

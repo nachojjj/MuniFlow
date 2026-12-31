@@ -83,19 +83,26 @@ function sync(m,id,before,after){
   else if(next&&!was)write(k,{items:{['s'+id]:{...next,o:Date.now(),ok:0,del:0}}});
  }
 }
+// Autocompletar: agrupa variantes ("snacks kiosco" cuenta como "Kiosco") y muestra solo lo repetido.
+// Las reglas se guardan en la nube (config/auto), no en el código. Lo que se escribe se guarda tal cual.
+let sugCfg={min:3,rules:[]};
+const clean=s=>s.replace(/\([^)]*\)?/g,' ').replace(/\$\s?[\d.,]+(\s*-\s*\$?\s?[\d.,]+)*\s*(cdni)?/gi,' ').replace(/(^|\s)(tc|eftv|cdni)(?=\s|$)/gi,' ').replace(/(^|\s)\d{1,2}\s*\/\s*\d{1,2}$/,' ').replace(/(^|\s)(x\s?)?\d*[.,]?\d+\s?(kg|grs?|g|cc|ml|lts?|l)(?=\s|$)/gi,' ').replace(/(^|\s)x\s?\d+\w*(?=\s|$)/gi,' ').replace(/\s+/g,' ').trim();
+function canon(name){const c=clean(name),k=norm(c),r=sugCfg.rules.find(([re])=>re.test(k)),n=r?r[1]:c.charAt(0).toUpperCase()+c.slice(1);return{n,k:norm(n)}}
+function setRules(c){sugCfg={min:c.min||3,rules:(c.rules||[]).flatMap(([p,n])=>{try{return[[new RegExp(p),n]]}catch(e){return[]}})}}
 function buildBook(){
  book=new Map();
  for(const m of Object.keys(data).sort()) for(const [,i] of items(m)){
-  const nm=inst(i,m)?.base||i.n, k=norm(nm); const b=book.get(k)||{n:nm,count:0,cats:[]};
   if(i.v?.k==='l')continue;
-  b.n=nm; b.count++; const ic=now_(i.c); (b.hist||(b.hist=[])).push(ic); b.t=i.t; book.set(k,b);
+  const{n,k}=canon(inst(i,m)?.base||i.n); if(!/[a-z]/.test(k))continue;
+  const b=book.get(k)||{n,count:0,cats:[]};
+  b.n=n; b.count++; const ic=now_(i.c); (b.hist||(b.hist=[])).push(ic); b.t=i.t; book.set(k,b);
  }
  // cats: de la más usada a la menos (pesan más las últimas 12 veces). Si la segunda también es habitual, la app pregunta.
  for(const b of book.values()){const all={},rec={};b.hist.forEach(c=>all[c]=(all[c]||0)+1);b.hist.slice(-12).forEach(c=>rec[c]=(rec[c]||0)+1);
   b.cats=Object.keys(all).sort((x,y)=>(rec[y]||0)-(rec[x]||0)||all[y]-all[x]);
   const [x,...rest]=b.cats;b.ask=rest.some(y=>all[y]>=Math.max(2,all[x]*.05))}
 }
-const known=name=>book.get(norm(name)), auto=b=>b&&!b.ask?b.cats[0]:'';
+const known=name=>book.get(canon(name).k), auto=b=>b&&!b.ask?b.cats[0]:'';
 function allCats(){const c={};for(const m of Object.keys(data))for(const [,i] of items(m))c[i.c]=(c[i.c]||0)+(m>=(now.getFullYear()-1)+'-01'?1000:1);
  if(!c[FIX])c[FIX]=1;return Object.keys(c).filter(k=>!removed[k]).sort((a,b)=>c[b]-c[a])}
 function chips(){
@@ -107,7 +114,7 @@ function chips(){
 }
 function suggest(){
  const q=norm($('n').value);
- sugs=q?[...book.entries()].filter(([k])=>k.includes(q)).sort((a,b)=>(b[0].startsWith(q)-a[0].startsWith(q))||b[1].count-a[1].count).slice(0,6).map(e=>e[1]):[];
+ sugs=q?[...book.entries()].filter(([k,b])=>b.count>=sugCfg.min&&k.includes(q)).sort((a,b)=>(b[0].startsWith(q)-a[0].startsWith(q))||b[1].count-a[1].count).slice(0,6).map(e=>e[1]):[];
  $('sug').hidden=!sugs.length;
  $('sug').replaceChildren(...sugs.map((b,x)=>el('button',{type:'button',className:x===sel?'sel':'',onpointerdown:e=>{e.preventDefault();pick(b)}},el('span',{textContent:b.n}),el('small',{textContent:b.ask?'varias categorías':b.cats[0]}))));
 }
@@ -119,7 +126,8 @@ $('n').onkeydown=e=>{if($('sug').hidden)return;
  else if(e.key==='ArrowUp'){sel=(sel+sugs.length-1)%sugs.length;suggest();e.preventDefault()}
  else if(e.key==='Enter'){pick(sugs[sel]);e.preventDefault()}
  else if(e.key==='Escape')$('sug').hidden=true};
-$('n').onblur=()=>$('sug').hidden=true;
+// se oculta un instante después: si no, el formulario salta y el toque cae en otro botón
+$('n').onblur=()=>setTimeout(()=>{if(document.activeElement!==$('n'))$('sug').hidden=true},180);
 $('plus').onclick=()=>{$('f').reset();cat='';$('nc').hidden=true;$('sug').hidden=true;$('err').textContent='';setCard(0);chips();$('addd').showModal();$('n').focus()};
 $('cancel').onclick=()=>$('addd').close();
 $('f').onsubmit=e=>{e.preventDefault();
@@ -156,11 +164,12 @@ const byCat=m=>{const by={};items(m).forEach(([,i])=>{if(!i.x)by[i.c]=(by[i.c]||
 function note(i){const v=i.v,d=due(i),p=' '+money(d?d.amt:0);
  if(v.k==='l')return (v.who==='yo'?'Le presté':'Me prestó')+(d?(d.owed?' · me debe':' · le debo')+p:' · devuelto')+(i.x?' · no suma':'');
  return 'Compartido: total '+money(v.full)+', mi parte '+v.pct+'% · '+(d?(d.owed?'me debe':'le debo')+p:'saldado')+(i.x?' · todavía no suma':'')}
+const short=i=>{const d=due(i);return d?(d.owed?'me debe ':'le debo ')+money(d.amt):i.v.k==='l'?'devuelto':'saldado'};
 function row(id,i,check){
  const d=due(i),li=el('li',{className:(i.ok?'ok ':'')+(d?(d.owed?'owed':'owe'):i.x?'x':'')});
  if(check)li.append(el('button',{className:'chk',textContent:i.ok?'✓':'',ariaLabel:(i.ok?'Quitar pagado: ':'Marcar pagado: ')+i.n,onclick:()=>write(ym,{items:{[id]:{ok:i.ok?0:1}}})}));
  const c=inst(i,ym);
- li.append(el('button',{className:'nm',onclick:()=>edit(id,i)},el('span',{textContent:c?c.base:i.n}),el('small',{textContent:i.c+(c?' · cuota '+c.q+' de '+c.Q:'')+(i.x&&!i.v?' · no suma':'')+(i.v?' · '+note(i):'')})),el('strong',{textContent:money(i.p)}));return li}
+ li.append(el('button',{className:'nm',onclick:()=>edit(id,i)},el('span',{textContent:c?c.base:i.n}),el('small',{textContent:(d?short(i):i.c+(c?' · cuota '+c.q+' de '+c.Q:'')+(i.x&&!i.v?' · no suma':'')+(i.v?' · '+short(i):''))})),el('strong',{textContent:money(i.p)}));return li}
 function panel(key,list,check){
  const sum=list.reduce((t,[,i])=>t+(i.x?0:i.p),0),owed=list.filter(([,i])=>!i.ok&&!i.x).reduce((t,[,i])=>t+i.p,0);
  $('s'+key).textContent=money(sum)+(key!=='G'&&owed?' · falta pagar '+money(owed):'');
@@ -344,7 +353,6 @@ const CHEV=['....kk..','...kmk..','..kmmk..','.kmmk...','kmmk....','kmmk....','.
 document.querySelectorAll('[data-step]').forEach(b=>{b.innerHTML=pix(CHEV,['#0b1a44','#0b1a44','#0b1a44']);if(+b.dataset.step>0)b.firstChild.style.transform='scaleX(-1)'});
 $('gear').innerHTML=pix(GEAR,BLUE);
 [['dF',HOME,ORG],['d1',CARD,PINK],['d2',CARD,GREEN],['dG',BAG,BLUE],['dI',COIN,GREEN]].forEach(([id,m,c])=>document.querySelector('#'+id+' summary').insertAdjacentHTML('afterbegin',pix(m,c)));
-$('splash').firstElementChild.outerHTML=pix(BARS,GREEN,'logo');
 const MONO={
 nh:['.....##.....','....####....','...######...','..########..','.##########.','############','.##########.','.###....###.','.###....###.','.###....###.','.###....###.'],
 plus:['.....##.....','....####....','....####....','....####....','.##########.','############','############','.##########.','....####....','....####....','....####....','.....##.....'],
@@ -357,6 +365,11 @@ for(const [id,m] of Object.entries(MONO)){let d='';m.forEach((r,y)=>[...r].forEa
  $('plus').addEventListener('click',()=>{prev=tabs.find(t=>t.classList.contains('cur'))||prev;tabs.forEach(t=>t.classList.toggle('cur',t===$('plus')))});
  $('addd').addEventListener('close',()=>tabs.forEach(t=>t.classList.toggle('cur',t===(prev||tabs[0]))))}
 
+// ---------- PC: paneles abiertos y atajos a la vista ----------
+const desk=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
+const layout=()=>{if(desk.matches)document.querySelectorAll('details').forEach(d=>d.open=true)};
+desk.addEventListener('change',layout);layout();
+
 // ---------- arranque ----------
 (async()=>{
  db=await connect();
@@ -368,6 +381,7 @@ for(const [id,m] of Object.entries(MONO)){let d='';m.forEach((r,y)=>[...r].forEa
   if(!s.metadata.fromCache){ready=true;clearTimeout(slow);$('msg').textContent=s.docs.length?'':'Todavía no hay datos. Para traer los tuyos: engranaje → Importar un respaldo.';setTimeout(hide,400)}
   buildBook();render();autoRoll();
  },()=>{clearTimeout(slow);$('msg').textContent='No se pudieron cargar los datos. Recargá la página.'});
+ db.doc('config/auto').onSnapshot(s=>{if(s.exists){setRules(s.data());buildBook();render()}});
  db.doc('config/main').onSnapshot(s=>{if(s.exists){cards={...cards,...s.data().cards};removed={...(s.data().removed||{})};buildBook();render()}});
  $('exp').hidden=false;
 })();
