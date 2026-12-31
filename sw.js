@@ -3,7 +3,8 @@ const C='muniflow-v6';
 const BASE=['./','index.html','styles.css','config.js','icons.js','db.js','app.js','manifest.webmanifest','logo-192.png','logo-512.png','icono-android-192.png','icono-android-512.png','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'];
 const LIB=['cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(BASE.map(u=>c.add(u).catch(()=>{})))))});
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+// borra solo las copias viejas de MuniFlow: MuniList comparte la dirección y guarda las suyas
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('muniflow-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url),own=u.origin===location.origin;
  if(r.method!=='GET'||(!own&&!LIB.includes(u.hostname)))return;
  const keep=res=>{if(res.ok||res.type==='opaque'){const copy=res.clone();caches.open(C).then(c=>c.put(r,copy))}return res};
