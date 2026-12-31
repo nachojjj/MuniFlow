@@ -30,6 +30,7 @@
  <button type="button" id="bak">Descargar respaldo completo</button>
  <button type="button" id="imp">Importar un respaldo</button><input type="file" id="impf" accept=".json" hidden>
  <span class="mut">Importar reemplaza los meses que estén en el archivo.</span>
+ <span class="mut" id="bakinfo"></span>
  <button type="button" id="out">Cerrar sesión</button>
  <p class="mut" id="cmsg" role="status"></p>
  <button type="button" id="cclose">Cerrar</button>
@@ -51,6 +52,15 @@
   <details id="dG" open><summary><span class="t">Gastos<small id="sG"></small></span></summary><ul id="lG"></ul></details>
  </div>
  </main>
+ <main class="view" id="division" hidden>
+  <div class="two">
+   <div class="card kpi owedk"><span>Te deben</span><b id="towed">–</b></div>
+   <div class="card kpi owek"><span>Debés</span><b id="towe">–</b></div>
+  </div>
+  <button type="button" class="on" id="snew">Anotar compartido o préstamo</button>
+  <div class="card list"><h2 class="dot">Pendientes</h2><ul id="lpend"></ul></div>
+  <div class="card list"><h2 class="dot">Saldado en <span id="smonth"></span></h2><ul id="lsaved"></ul></div>
+ </main>
  <main class="view" id="balance" hidden>
   <div class="two"><select id="mo" aria-label="Mes"></select><select id="yr" aria-label="Año"></select></div>
   <div class="two">
@@ -71,11 +81,12 @@
  <button id="nh" class="cur" aria-current="page"><span></span>Inicio</button>
  <button id="plus"><span></span>Agregar</button>
  <button id="nb"><span></span>Balance</button>
+ <button id="nd"><span></span>División</button>
 </nav>
 <dialog id="addd" aria-label="Agregar gasto"><form class="form" id="f" autocomplete="off">
  <input id="n" placeholder="¿Qué compraste?" aria-label="Qué compraste"><div id="sug" hidden></div>
  <input id="p" inputmode="decimal" placeholder="$ Precio" aria-label="Precio">
- <span class="mut">Categoría</span><div class="chips" id="chips"></div>
+ <span class="mut">Categoría</span><p id="ask" role="status" hidden></p><div class="chips" id="chips"></div>
  <input id="nc" placeholder="Nombre de la categoría nueva" hidden>
  <span class="mut">Cómo lo pagaste</span><div class="chips" id="pay"></div>
  <div class="two"><label>Cantidad de cuotas<input id="cq" inputmode="numeric" placeholder="Sin cuotas"></label><label>Cuota de este mes<input id="cn" inputmode="numeric" placeholder="1"></label></div>
@@ -83,12 +94,27 @@
  <p id="err" role="alert"></p>
  <div class="two"><button class="on">Añadir</button><button type="button" id="cancel">Cancelar</button></div>
 </form></dialog>
-<dialog id="dlg"><form method="dialog" class="form">
+<dialog id="shd" aria-label="Compartido o préstamo"><form class="form" id="sf" autocomplete="off" novalidate>
+ <div class="chips" id="skind"></div>
+ <div class="chips" id="swho"></div>
+ <label>Detalle<input id="sn" maxlength="60" placeholder="¿Qué fue?"></label>
+ <label><span id="samtl">Precio total</span><input id="samt" inputmode="decimal" placeholder="$"></label>
+ <label id="spctw">Mi parte (%)<input id="spct" inputmode="decimal" value="50"></label>
+ <div id="scatw"><span class="mut">Categoría</span><div class="chips" id="schips"></div></div>
+ <div id="spayw"><span class="mut">Cómo lo pagaste</span><div class="chips" id="spay"></div></div>
+ <label class="check"><input type="checkbox" id="sdone"> <span id="sdonel"></span></label>
+ <p class="mut" id="sprev" role="status"></p>
+ <p id="serr" role="alert" class="bad"></p>
+ <div class="two"><button class="on">Guardar</button><button type="button" id="scancel">Cancelar</button></div>
+ <button type="button" id="sdel" class="danger">Borrar</button>
+</form></dialog>
+<dialog id="dlg" aria-label="Editar gasto"><form method="dialog" class="form">
  <label>Nombre<input id="en"></label><label>Precio<input id="ep" inputmode="decimal"></label><label>Categoría<select id="ec"></select></label>
  <label>Pago<select id="et"></select></label>
  <div class="two"><label>Cantidad de cuotas<input id="eQ" inputmode="numeric"></label><label>Cuota de este mes<input id="eq" inputmode="numeric"></label></div>
- <label><input type="checkbox" id="ex" style="width:auto"> No sumar en los totales</label>
+ <label class="check"><input type="checkbox" id="ex"> No sumar en los totales</label>
  <div class="two"><button value="ok" class="on">Guardar</button><button value="no">Cancelar</button></div>
+ <button type="button" id="esplit">Dividir con mi pareja</button>
  <button value="del" id="edel" class="danger">Borrar</button>
 </form></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

@@ -53,14 +53,22 @@ summary::-webkit-details-marker{display:none}
 summary::before{content:"";width:12px;height:12px;flex:none;background:var(--fg);clip-path:polygon(25% 0,50% 0,50% 17%,75% 17%,75% 33%,100% 33%,100% 67%,75% 67%,75% 83%,50% 83%,50% 100%,25% 100%)}
 details[open]>summary::before{transform:rotate(90deg)}
 summary .t{flex:1;min-width:0}summary small{display:block;color:var(--mut);font-weight:400}
-.paid{font-size:12px;padding:7px 11px;line-height:1.2;min-height:36px}.paid.yes{background:var(--lime)}
+.paid{font-size:12px;padding:7px 11px;line-height:1.2;min-height:44px}.paid.yes{background:var(--lime)}
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;gap:10px;align-items:center;padding:8px 14px;border-top:1.5px solid var(--sep)}
-li.ok{background:#efffb0}li.x{opacity:.55}
+li.ok{background:#efffb0}li.x{background:#f4f5fa}
+li.owed{background:#ffe84a}li.owe{background:#ffb3bd}
+li.owed small,li.owe small{color:var(--fg);font-weight:400}
+.card.list{padding:14px 0 0}.list h2{padding:0 14px}
+.owedk{--k:#ffe84a}.owek{--k:#ff6b7d}
+#ask{margin:0;padding:8px 10px;background:#ffe84a;border:1.5px solid var(--line);border-radius:7px;font-size:13px}
+label.check{display:flex;gap:10px;align-items:center;min-height:40px}label.check input{width:22px;height:22px;flex:none}
+.bad{color:var(--bad);font-weight:600;margin:0}.bad:empty{display:none}
+#scatw .chips,#spayw .chips{margin-top:6px}
 li:last-child{border-radius:0 0 11px 11px}
 li .nm{flex:1;min-width:0;background:none;border:0;border-radius:0;box-shadow:none;padding:0;text-align:left;overflow-wrap:anywhere}
 li small{display:block;color:var(--mut);font-weight:300;font-size:12px;margin-top:2px}
-.chk{width:36px;height:36px;background:#fff}li.ok .chk{background:var(--lime)}
+.chk{width:44px;height:44px;background:#fff}li.ok .chk{background:var(--lime)}
 
 /* categorías */
 .ci{display:inline-flex;flex:none}.ci .pi{width:18px;height:18px}
@@ -102,7 +110,7 @@ dialog[open]{animation:in .2s steps(4)}@keyframes in{from{transform:translateY(2
 /* barra inferior */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--deep);display:flex;justify-content:space-around;padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 nav::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:12px;background:conic-gradient(var(--deep) 25%,#0000 0) 0 0/24px 12px,conic-gradient(#0000 50%,var(--deep) 0 75%,#0000 0) 6px 0/36px 12px,linear-gradient(var(--deep),var(--deep)) bottom/100% 4px no-repeat}
-nav button{width:84px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;box-shadow:none;padding:0;color:#b8cdfa;font-size:11px;font-weight:400}
+nav button{width:80px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;box-shadow:none;padding:0;color:#b8cdfa;font-size:11px;font-weight:400}
 nav button:active{transform:none}
 nav button span{width:48px;height:48px;display:grid;place-items:center;border:2px solid transparent;border-radius:9px;color:#f4f5fa;transition:transform .1s}
 nav button.cur{color:#f4f5fa;font-weight:700}
@@ -124,6 +132,8 @@ nav .pi{width:28px;height:24px}
  .wrap{max-width:980px}
  #home{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
  #balance{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+ #division{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+ #division>.two,#division>#snew{grid-column:1/-1}
  #balance>.two,#balance>details,#balance>#exp{grid-column:1/-1}
  nav{justify-content:center;gap:80px}
 }
