@@ -15,7 +15,7 @@ function mask(e){const x=e.target;
  x.value=out;let pos=out.length,k=after;while(k>0&&pos>0){pos--;if(/[\d,]/.test(out[pos]))k--}
  x.setSelectionRange(pos,pos)}
 // reemplaza botones sin perder el foco del teclado
-function swap(box,nodes){const b=$(box),had=b.contains(document.activeElement)&&document.activeElement.textContent;b.replaceChildren(...nodes);if(had!==false)[...b.children].find(n=>n.textContent===had)?.focus()}
+function swap(box,nodes){const b=$(box),sl=b.scrollLeft,had=b.contains(document.activeElement)&&document.activeElement.textContent;b.replaceChildren(...nodes);if(sl)b.scrollLeft=sl;if(had!==false)[...b.children].find(n=>n.textContent===had)?.focus()}
 function el(t,props,...kids){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e}
 const items=m=>Object.entries(data[m]?.items||{}).filter(([,i])=>i&&!i.del).sort((a,b)=>a[1].o-b[1].o);
 const inc=m=>data[m]?.inc||{};
@@ -118,7 +118,9 @@ function suggest(){
  $('sug').hidden=!sugs.length;
  $('sug').replaceChildren(...sugs.map((b,x)=>el('button',{type:'button',className:x===sel?'sel':'',onpointerdown:e=>{e.preventDefault();pick(b)}},el('span',{textContent:b.n}),el('small',{textContent:b.ask?'varias categorías':b.cats[0]}))));
 }
-function pick(b){$('n').value=b.n;cat=auto(b);$('nc').hidden=true;$('nc').value='';setCard(+b.t||0);$('sug').hidden=true;sugs=[];chips();$('p').focus()}
+// la categoría elegida tiene que verse en la fila
+const reveal=()=>['chips','ecc','schips','pay','spay'].forEach(b=>$(b).querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'}));
+function pick(b){$('n').value=b.n;cat=auto(b);$('nc').hidden=true;$('nc').value='';setCard(+b.t||0);$('sug').hidden=true;sugs=[];chips();$('p').focus();reveal()}
 function setCard(v){card=v;swap('pay',['Efectivo o débito',cards[1],cards[2]].map((t,x)=>el('button',{type:'button',textContent:t,className:x===card?'on':'',ariaPressed:String(x===card),onclick:()=>setCard(x)})))}
 $('n').oninput=()=>{sel=0;cat=auto(known($('n').value));suggest();chips()};
 $('n').onkeydown=e=>{if($('sug').hidden)return;
@@ -128,7 +130,7 @@ $('n').onkeydown=e=>{if($('sug').hidden)return;
  else if(e.key==='Escape')$('sug').hidden=true};
 // se oculta un instante después: si no, el formulario salta y el toque cae en otro botón
 $('n').onblur=()=>setTimeout(()=>{if(document.activeElement!==$('n'))$('sug').hidden=true},180);
-$('plus').onclick=()=>{$('f').reset();cat='';$('nc').hidden=true;$('sug').hidden=true;$('err').textContent='';setCard(0);chips();$('addd').showModal();$('n').focus()};
+$('plus').onclick=()=>{$('f').reset();cat='';$('nc').hidden=true;$('sug').hidden=true;$('err').textContent='';setCard(0);chips();$('addd').showModal();reveal();$('n').focus()};
 $('cancel').onclick=()=>$('addd').close();
 $('f').onsubmit=e=>{e.preventDefault();
  const n=$('n').value.trim(), p=num($('p').value), c=$('nc').hidden?cat:$('nc').value.trim();
@@ -145,17 +147,18 @@ function edit(id,i){
  if(i.v)return openShared(id,i);
  const c=inst(i,ym),base=c?c.base:i.n;
  $('en').value=base;$('ep').value=fmt(i.p);$('ec').replaceChildren(...[...new Set([i.c,...allCats()])].map(c=>el('option',{textContent:c,value:c})));$('ec').value=i.c;
+ const paintE=()=>swap('ecc',[...$('ec').options].map(o=>el('button',{type:'button',className:o.value===$('ec').value?'on':'',ariaPressed:String(o.value===$('ec').value),onclick:()=>{$('ec').value=o.value;paintE()}},catIcon(o.value),o.value)));paintE();
  $('et').replaceChildren(...['Efectivo o débito',cards[1],cards[2]].map((t,x)=>el('option',{textContent:t,value:String(x)})));$('et').value=String(+i.t||0);$('ex').checked=!!i.x;
  $('eQ').value=c?c.Q:'';$('eq').value=c?c.q:'';
  $('esplit').dataset.id=id;
- const m=ym;$('dlg').returnValue='no';$('dlg').showModal();
+ const m=ym;$('dlg').returnValue='no';$('dlg').showModal();reveal();
  $('dlg').onclose=()=>{const r=$('dlg').returnValue;
   if(r==='del'){write(m,{items:{[id]:{del:1}}});sync(m,id,i,null)}
   if(r==='ok'){const p=num($('ep').value),Q=parseInt($('eQ').value)||0,q=Math.min(Math.max(parseInt($('eq').value)||1,1),Q);
    const ch={n:$('en').value.trim()||base,p:p>=0?p:i.p,c:$('ec').value,t:+$('et').value,x:$('ex').checked?1:0,q:Q>1?q:0,Q:Q>1?Q:0,s:i.s||id,...(Q>1?{g:i.g||(c?gid(i,c):id)}:{})};
    write(m,{items:{[id]:ch}});sync(m,id,i,{...i,...ch})}};
 }
-$('copy').onclick=()=>{$('copy').hidden=true;load(ym)};
+$('copy').onclick=()=>{$('copy').hidden=true;sig='';load(ym)};
 const label=m=>MES[+m.slice(5)-1]+' '+m.slice(0,4);
 const shift=(m,d)=>{const x=new Date(+m.slice(0,4),+m.slice(5)-1+d,1);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
 let vsPick='', synced=false;
@@ -167,14 +170,19 @@ function note(i){const v=i.v,d=due(i),p=' '+money(d?d.amt:0);
 const short=i=>{const d=due(i);return d?(d.owed?'me debe ':'le debo ')+money(d.amt):i.v.k==='l'?'devuelto':'saldado'};
 function row(id,i,check){
  const d=due(i),li=el('li',{className:(i.ok?'ok ':'')+(d?(d.owed?'owed':'owe'):i.x?'x':'')});
- if(check)li.append(el('button',{className:'chk',textContent:i.ok?'✓':'',ariaLabel:(i.ok?'Quitar pagado: ':'Marcar pagado: ')+i.n,onclick:()=>write(ym,{items:{[id]:{ok:i.ok?0:1}}})}));
+ if(check)li.append(el('button',{className:'chk',textContent:i.ok?'✓':'',ariaLabel:(i.ok?'Quitar pagado: ':'Marcar pagado: ')+i.n,onclick:()=>write(ym,{items:{[id]:{ok:data[ym]?.items?.[id]?.ok?0:1}}})}));
  const c=inst(i,ym);
  li.append(el('button',{className:'nm',onclick:()=>edit(id,i)},el('span',{textContent:c?c.base:i.n}),el('small',{textContent:(d?short(i):i.c+(c?' · cuota '+c.q+' de '+c.Q:'')+(i.x&&!i.v?' · no suma':'')+(i.v?' · '+short(i):''))})),el('strong',{textContent:money(i.p)}));return li}
 function panel(key,list,check){
  const sum=list.reduce((t,[,i])=>t+(i.x?0:i.p),0),owed=list.filter(([,i])=>!i.ok&&!i.x).reduce((t,[,i])=>t+i.p,0);
  $('s'+key).textContent=money(sum)+(key!=='G'&&owed?' · falta pagar '+money(owed):'');
  $('l'+key).replaceChildren(...(list.length?list.map(([id,i])=>row(id,i,check)):[el('li',{className:'mut',textContent:'Nada cargado.'})]))}
+let holding=false,queued=false,sig='';
+addEventListener('pointerdown',()=>holding=true,true);for(const e of['pointerup','pointercancel'])addEventListener(e,()=>setTimeout(()=>holding=false),true);
 function render(){
+ if(holding){if(!queued){queued=true;setTimeout(()=>{queued=false;render()},60)}return}
+ const now_sig=JSON.stringify([ym,data,cards,removed,vsPick,ready,sugCfg.rules.length]);if(now_sig===sig)return;sig=now_sig;
+ if($('cfg').open&&!ck)Object.values(KIND).forEach((x,k)=>{const t=$('korg').children[k]?.querySelector('small');if(t)t.textContent=x.list().join(', ')});
  const [y,m]=ym.split('-');$('yr').value=y;$('mo').value=m;$('mlabel').textContent=label(ym);
  const list=items(ym),T=total(ym),I=inc(ym),ex=(I.r||0)+(I.g||0)+(I.e||0),S=I.s||0;
  $('total').textContent=money(T);
@@ -190,7 +198,7 @@ function render(){
  const other=list.filter(([,i])=>i.c!==FIX&&!+i.t).reverse();
  panel('F',fixed,true);panel('1',c1,false);panel('2',c2,false);panel('G',other,false);
  [[1,c1],[2,c2]].forEach(([k,l])=>{const b=$('b'+k),done=l.length>0&&l.every(([,i])=>i.ok);b.hidden=!l.length;b.textContent=done?'✓ Pagada':'Sin pagar';b.className='paid'+(done?' yes':'');
-  b.onclick=e=>{e.preventDefault();const o={};l.forEach(([id])=>o[id]={ok:done?0:1});write(ym,{items:o})}});
+  b.onclick=e=>{e.preventDefault();const o={},all=l.every(([id])=>data[ym]?.items?.[id]?.ok);l.forEach(([id])=>o[id]={ok:all?0:1});write(ym,{items:o})}});
  $('cn1').textContent=cards[1];$('cn2').textContent=cards[2];
  const{src,out}=carry(ym),n=Object.keys(out).length;
  $('copy').hidden=!(ready&&n&&(ym>CUT||!list.length));
@@ -222,27 +230,56 @@ function compare(by,T,S){
 }
 ['p','ep'].forEach(i=>$(i).addEventListener('input',mask));
 document.querySelectorAll('[data-i]').forEach(e=>e.addEventListener('input',mask));
-function fillCfg(){$('t1').value=cards[1];$('t2').value=cards[2];const l=allCats().filter(c=>c!==FIX).sort();const v=$('rf').value;$('rf').replaceChildren(...l.map(c=>el('option',{textContent:c,value:c})));if(l.includes(v))$('rf').value=v;
- const w=$('df').value,opt=c=>el('option',{textContent:c,value:c});$('df').replaceChildren(...l.filter(c=>c!=='Sin categoría').map(opt));if(l.includes(w))$('df').value=w;fillDest()}
-function fillDest(){const a=$('df').value;$('dt').replaceChildren(...[...new Set(['Sin categoría',...allCats()])].filter(c=>c!==a&&c!==FIX).map(c=>el('option',{textContent:c,value:c})))}
 const saveCfg=()=>db.doc('config/main').set({cards,removed});
-let armed='';
-$('df').onchange=()=>{armed='';$('delc').textContent='Eliminar';fillDest()};
-$('delc').onclick=async()=>{const a=$('df').value,b=$('dt').value;if(!ready||!a||!b)return;
- if(armed!==a){armed=a;$('delc').textContent='Tocá de nuevo para eliminar "'+a+'"';return}
- armed='';$('delc').textContent='Eliminar';$('delc').disabled=true;$('cmsg').textContent='Eliminando… no cierres la app.';let ok=true;
- for(const m of Object.keys(data).filter(m=>m>=curMonth)){const o={};items(m).forEach(([id,i])=>{if(i.c===a)o[id]={c:b}});if(Object.keys(o).length&&!await write(m,{items:o})){ok=false;break}}
+const say=t=>$('cmsg').textContent=t;
+const editable=()=>allCats().filter(c=>c!==FIX).sort((a,b)=>a.localeCompare(b,'es'));
+const KIND={t:{t:'Tarjetas',ic:CARD,co:PINK,list:()=>[cards[1],cards[2]],help:'Tocá un nombre para cambiarlo.'},
+ c:{t:'Categorías',ic:TAG,co:ORG,list:()=>allCats(),help:'Tocá un nombre para cambiarlo: cambia en todos los meses. Si eliminás una, cambian este mes y los siguientes; los anteriores quedan como están.'}};
+let ck='',busy=false;
+const face=(b,m,c)=>b.querySelector('.ri').innerHTML=pix(m,c);
+face($('exp2'),BARS,GREEN);face($('bak'),DOWN,BLUE);face($('imp'),UP,BLUE);face($('out'),EXIT,RED);
+// dos pantallas: el menú y, adentro, la lista que se edita
+function page(k){ck=k;say('');const K=KIND[k];$('cmain').hidden=!!k;$('csub').hidden=$('cback').hidden=!k;$('cfh').textContent=K?K.t:'Configuración';
+ if(K){$('chelp').textContent=K.help;fillCfg()}
+ else $('korg').replaceChildren(...Object.entries(KIND).map(([key,x])=>{const b=el('button',{type:'button',onclick:()=>{page(key);$('cback').focus()}},el('span',{className:'ri'}),el('span',{},x.t,el('small',{textContent:x.list().join(', ')})),el('i',{className:'go',textContent:'›'}));face(b,x.ic,x.co);return b}))}
+function nameInput(a,onName){const inp=el('input',{value:a,maxLength:40,ariaLabel:'Cambiar nombre: '+a,enterKeyHint:'done'});
+ inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();inp.blur()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();inp.value=a;inp.blur()}};
+ inp.onblur=()=>{const b=inp.value.trim();if(!b||b===a){inp.value=a;return}onName(b,inp)};return inp}
+function fillCfg(){if(!ck)return;
+ if(ck==='t')return $('clist').replaceChildren(...[1,2].map(n=>el('li',{},catIconCard(n),nameInput(cards[n],async b=>{if(!ready)return;const next={...cards,[n]:b};
+  try{await db.doc('config/main').set({cards:next,removed});cards=next;render();say('Nombre guardado.')}catch(e){say('No se pudo guardar. Probá de nuevo.')}}))));
+ $('clist').replaceChildren(...[FIX,...editable()].map(a=>{
+  if(a===FIX)return el('li',{},catIcon(a),el('span',{className:'fixed'},a,el('small',{textContent:'No se puede cambiar: la app la usa para copiar los fijos.'})));
+  const li=el('li',{},catIcon(a));let again='';
+  li.append(nameInput(a,(b,inp)=>{
+   if(b===FIX){inp.value=a;return say('Ese nombre lo usa la app.')}
+   // si el nombre ya existe, las dos categorías se juntan: se confirma repitiendo
+   if(allCats().includes(b)&&again!==b){again=b;inp.value=a;return say('"'+b+'" ya existe. Escribilo de nuevo si querés juntar las dos.')}
+   rename(a,b)}));
+  if(a!=='Sin categoría'){const bin=el('button',{type:'button',className:'bin',ariaLabel:'Eliminar '+a,onclick:()=>askDelete(li,a)});bin.innerHTML=pix(BIN,BLUE);li.append(bin)}
+  return li}))}
+const catIconCard=n=>{const s=el('span',{className:'ci'});s.innerHTML=pix(CARD,n===1?PINK:GREEN);return s};
+// tocar el tacho abre la pregunta; "Eliminar" es el segundo toque
+function askDelete(li,a){if(busy)return;document.querySelector('#clist .del')?.remove();say('');
+ const dest=el('select',{},...[...new Set(['Sin categoría',...editable()])].filter(c=>c!==a).map(c=>el('option',{textContent:c,value:c})));
+ const box=el('div',{className:'del'},el('label',{},'Sus gastos de ahora en adelante pasan a',dest),
+  el('div',{className:'two'},el('button',{type:'button',className:'danger',textContent:'Eliminar',onclick:()=>remove(a,dest.value)}),el('button',{type:'button',textContent:'Cancelar',onclick:()=>box.remove()})));
+ li.append(box);box.scrollIntoView({block:'nearest'})}
+async function move(months,a,b){for(const m of months){const o={};items(m).forEach(([id,i])=>{if(i.c===a)o[id]={c:b}});if(Object.keys(o).length&&!await write(m,{items:o}))return false}return true}
+const cut='Se cortó a mitad de camino. Repetí el cambio para terminarlo.';
+async function rename(a,b){if(!ready||busy)return;busy=true;say('Renombrando… no cierres la app.');
+ let ok=await move(Object.keys(data),a,b);
+ if(ok&&removed[b]){delete removed[b];try{await saveCfg()}catch(e){ok=false}}
+ busy=false;buildBook();render();fillCfg();say(ok?'Listo: "'+a+'" ahora es "'+b+'".':cut)}
+async function remove(a,b){if(!ready||busy)return;busy=true;say('Eliminando… no cierres la app.');
+ let ok=await move(Object.keys(data).filter(m=>m>=curMonth),a,b);
  if(ok){delete removed[b];removed[a]=b;try{await saveCfg()}catch(e){ok=false}}
- $('delc').disabled=false;$('cmsg').textContent=ok?'Listo: eliminaste "'+a+'".':'Se cortó a mitad de camino. Repetí el cambio para terminarlo.';buildBook();render();fillCfg()};
-$('gear').onclick=()=>{fillCfg();$('cmsg').textContent='';$('rt').value='';armed='';$('delc').textContent='Eliminar';$('cfg').showModal()};
+ busy=false;buildBook();render();fillCfg();say(ok?'Listo: eliminaste "'+a+'".':cut)}
+$('gear').onclick=()=>{page('');$('cfg').showModal();$('cclose').focus()};
 $('cclose').onclick=()=>$('cfg').close();
-$('savet').onclick=async()=>{if(!ready)return;const c={1:$('t1').value.trim()||'Tarjeta 1',2:$('t2').value.trim()||'Tarjeta 2'};
- try{await db.doc('config/main').set({cards:c,removed});cards=c;render();$('cmsg').textContent='Nombres guardados.'}catch(e){$('cmsg').textContent='No se pudo guardar. Probá de nuevo.'}};
-$('ren').onclick=async()=>{const a=$('rf').value,b=$('rt').value.trim();if(!ready||!a||!b||a===b||b===FIX){$('cmsg').textContent='Elegí una categoría y escribí un nombre distinto.';return}
- $('ren').disabled=true;$('cmsg').textContent='Renombrando… no cierres la app.';let ok=true;
- for(const m of Object.keys(data)){const o={};items(m).forEach(([id,i])=>{if(i.c===a)o[id]={c:b}});if(Object.keys(o).length&&!await write(m,{items:o})){ok=false;break}}
- $('ren').disabled=false;$('cmsg').textContent=ok?'Listo: "'+a+'" ahora es "'+b+'".':'Se cortó a mitad de camino. Repetí el cambio para terminarlo.';if(ok)$('rt').value='';fillCfg()};
-document.querySelectorAll('[data-i]').forEach(e=>e.onchange=()=>{const v=e.value===''?0:num(e.value);if(v>=0)write(ym,{inc:{[e.dataset.i]:v}})});
+$('cback').onclick=()=>{const k=ck;page('');$('korg').children[Object.keys(KIND).indexOf(k)]?.focus()};
+$('cfg').addEventListener('cancel',e=>{if(ck){e.preventDefault();$('cback').click()}});
+document.querySelectorAll('[data-i]').forEach(e=>e.onchange=()=>{const v=e.value===''?0:num(e.value);sig='';if(v>=0)write(ym,{inc:{[e.dataset.i]:v}})});
 MES.forEach((n,x)=>$('mo').add(new Option(n,String(x+1).padStart(2,'0'))));
 for(let y=2021;y<=now.getFullYear()+2;y++)$('yr').add(new Option(y,y));
 $('mo').onchange=$('yr').onchange=()=>{ym=$('yr').value+'-'+$('mo').value;render();autoRoll()};
@@ -267,7 +304,7 @@ function exportCsv(){
   download('muniflow.csv','text/csv;charset=utf-8','\ufeff'+rows.join('\n'))}
 $('exp').onclick=$('exp2').onclick=exportCsv;
 const lastBak=()=>{let t=0;try{t=+localStorage.getItem('muniflow:bak')||0}catch(e){}
- $('bakinfo').textContent=t?'Último respaldo descargado en este equipo: '+new Date(t).toLocaleDateString('es-AR')+'.':'Todavía no descargaste ningún respaldo en este equipo.'};
+ $('bakinfo').textContent=t?'El último: '+new Date(t).toLocaleDateString('es-AR'):'Todavía no guardaste ninguno acá'};
 $('gear').addEventListener('click',lastBak);
 $('bak').addEventListener('click',()=>{try{localStorage.setItem('muniflow:bak',Date.now())}catch(e){}lastBak()});
 $('bak').onclick=()=>download('respaldo-muniflow-'+curMonth+'.json','application/json',JSON.stringify({meses:data,config:{cards,removed}}));
@@ -299,7 +336,7 @@ function paintShared(){
 function openShared(id,i){
  const v=i?.v;sh={id:id||null,m:ym,kind:v?.k||'c',who:v?.who||'yo',cat:i&&v?.k!=='l'?i.c:'',card:+i?.t||0};
  $('sf').reset();$('sn').value=i?.n||'';$('samt').value=i?fmt(v?v.full:i.p):'';$('spct').value=v&&v.k==='c'?v.pct:50;$('sdone').checked=!!v?.done;
- $('serr').textContent='';const b=$('sdel');b.hidden=!id;delete b.dataset.sure;b.textContent='Borrar';paintShared();$('shd').showModal()}
+ $('serr').textContent='';const b=$('sdel');b.hidden=!id;delete b.dataset.sure;b.textContent='Borrar';paintShared();$('shd').showModal();reveal()}
 $('snew').onclick=()=>openShared();
 $('esplit').onclick=()=>{const id=$('esplit').dataset.id;$('dlg').returnValue='no';$('dlg').close();openShared(id,data[ym].items[id])};
 $('scancel').onclick=()=>$('shd').close();
@@ -336,11 +373,15 @@ function renderShared(){
 // borrar pide un segundo toque
 $('edel').addEventListener('click',e=>{const b=$('edel');if(!b.dataset.sure){e.preventDefault();b.dataset.sure=1;b.textContent='Tocá de nuevo para borrar'}});
 $('dlg').addEventListener('close',()=>{const b=$('edel');delete b.dataset.sure;b.textContent='Borrar'});
-// tocar fuera de una ventana la cierra
-document.querySelectorAll('dialog').forEach(d=>d.addEventListener('pointerdown',e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();
- if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){d.returnValue='no';d.close()}}));
-// botón "atrás" del teléfono: vuelve a Inicio
-addEventListener('popstate',()=>go('home',true));
+// tocar fuera de una ventana la cierra, y ese toque no llega a lo que está detrás:
+// se cierra cuando el toque termina (click), no cuando empieza
+document.querySelectorAll('dialog').forEach(d=>{let started=false;
+ const outside=e=>{if(e.target!==d)return false;const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+ d.addEventListener('pointerdown',e=>started=outside(e));
+ d.addEventListener('mousedown',e=>{if(outside(e)||(d.id!=='cfg'&&e.target.closest('button')))e.preventDefault()}); // así el teclado no se cierra
+ d.addEventListener('click',e=>{if(started&&outside(e)){d.returnValue='no';d.close()}started=false})});
+// botón "atrás" del teléfono: primero cierra la ventana abierta, después vuelve a Inicio
+addEventListener('popstate',()=>{const d=document.querySelector('dialog[open]');if(d){d.returnValue='no';d.close();if(view!=='home')history.pushState({v:view},'');return}go('home',true)});
 // teclado (PC): N agrega, flechas cambian de mes
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||!$('gate').hidden||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(e.key==='n'||e.key==='N'){e.preventDefault();$('plus').click()}

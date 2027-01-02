@@ -30,7 +30,13 @@ function connect(){return new Promise(resolve=>{
 function makeStore(sb,uid){
  const CK='gastos:cache:'+uid, QK='gastos:pend:'+uid;
  let cache=load(CK,{}), queue=load(QK,[]), synced=false, sending=false, last=0;
- const subs=new Set(), note=()=>{const s=document.getElementById('sync');s.hidden=!queue.length;s.textContent=queue.length?'Sin sincronizar: se envía al volver la conexión':''};
+ const subs=new Set();
+ // el aviso sale solo si el envío tarda más de 4 segundos
+ let slow=0;const note=()=>{const s=document.getElementById('sync');
+  if(!queue.length){clearTimeout(slow);slow=0;s.hidden=true;return}
+  const text=()=>navigator.onLine?'Guardando tus cambios…':'Sin conexión. Tus cambios se envían cuando vuelva.';
+  if(!s.hidden)s.textContent=text();
+  else if(!slow)slow=setTimeout(()=>{slow=0;if(queue.length){s.textContent=text();s.hidden=false}},4000)};
  const emit=()=>{store(CK,cache);note();subs.forEach(f=>f())};
  const apply=(key,op)=>cache[key]=op.replace?op.data:merge(cache[key],op.data);
  const persist=()=>{if(!store(QK,queue))document.getElementById('msg').textContent='El equipo no deja guardar sin conexión.';note()};

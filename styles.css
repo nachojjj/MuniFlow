@@ -1,5 +1,5 @@
 /* MuniFlow: estética pixel art. Variante 3C (ver colores.md), borde marino y tarjetas con capa de color. */
-:root{color-scheme:light;--fg:#14233a;--mut:#405273;--line:#14233a;--acc:#6c81a1;--deep:#22468c;--lime:#de9f47;--pink:#96a9c1;--orange:#eb9661;--bad:#b55945;--good:#44702d;--sep:#bbc3d0;--f:'IBM Plex Mono',ui-monospace,monospace;--big:'Space Mono',var(--f)}
+:root{color-scheme:light;--card:#f1f6f0;--soft:#d5d6db;--fg:#14233a;--mut:#405273;--line:#14233a;--acc:#6c81a1;--deep:#22468c;--lime:#de9f47;--pink:#96a9c1;--orange:#eb9661;--bad:#b55945;--good:#44702d;--sep:#bbc3d0;--f:'IBM Plex Mono',ui-monospace,monospace;--big:'Space Mono',var(--f)}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#d5d6db;color:var(--fg);font:14px/1.4 var(--f);font-variant-numeric:tabular-nums;
  padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 130px max(16px,env(safe-area-inset-left,0px))}
@@ -15,7 +15,6 @@ input,select{background:#f1f6f0;border:1.5px solid var(--line);border-radius:7px
 label{font-size:13px;color:var(--mut)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .mut{color:var(--mut);font-size:13px}
-#msg{color:var(--bad);font-weight:600;margin:0}#msg:empty{display:none}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pi{display:block;width:24px;height:24px;flex:none;shape-rendering:crispEdges}
 
@@ -97,7 +96,6 @@ dialog{background:#f1f6f0;color:var(--fg);border:1.5px solid var(--line);border-
 dialog::backdrop{background:#0009}
 dialog[open]{animation:in .2s steps(4)}@keyframes in{from{transform:translateY(24px)}}
 .form{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
-#cfg h2{margin:6px 0 0}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{font-size:13px;padding:6px 10px;display:inline-flex;align-items:center;gap:6px}
 .chips button.used:not(.on){border-color:var(--acc);border-width:2px}
@@ -127,7 +125,6 @@ nav .pi{width:28px;height:24px}
 #login{width:min(340px,84vw);display:grid;gap:12px;--k:var(--lime)}
 #login h1{margin:0;font:700 24px var(--big);color:var(--deep)}
 #gmsg{margin:0;font-size:13px}#gmsg:empty{display:none}
-#sync{display:block;color:var(--lime)}
 
 /* tablets y ventanas anchas táctiles: dos columnas */
 @media(min-width:900px){
@@ -145,9 +142,11 @@ nav .pi{width:28px;height:24px}
  .brand{display:flex;align-items:center;gap:10px;color:#f1f6f0;font:700 18px var(--big);margin-bottom:18px}
  nav button{width:100%;flex-direction:row;gap:12px;font-size:14px;padding:4px 6px;min-height:52px;border-radius:9px}
  nav button span{width:42px;height:42px}
- nav button:hover{background:#f1f6f01f}
- #plus{order:1;margin-top:14px;background:var(--lime);color:var(--fg);font-weight:700}
- #plus:hover{background:#bbc3d0}#plus span{color:var(--fg)}#plus.cur span{background:none;border-color:transparent;box-shadow:none}
+ nav button:not(.cur):hover{background:#f1f6f01f}
+ nav button.cur{background:var(--soft);color:var(--fg)}
+ nav button.cur span{background:none;border-color:transparent;box-shadow:none}
+ .brand img{background:var(--soft);border-radius:12px;padding:3px}
+ #plus{order:1;margin-top:14px}
  .keys-help{display:block;order:2;margin:auto 0 0;color:#bbc3d0;font-size:12px;line-height:1.8}
  #home{grid-template-columns:360px minmax(0,1fr);gap:24px}
  #home>.col:first-child{position:sticky;top:24px}
@@ -168,6 +167,48 @@ nav .pi{width:28px;height:24px}
  #division>#snew{justify-self:start;padding-inline:24px}
  #division .list li .nm{grid-template-columns:minmax(0,1fr);gap:0}
  dialog{width:min(560px,94vw)}
+ #cfg{width:min(480px,90vw)}
+ #toasts{left:256px;right:32px;bottom:24px}
+ .rows>button:hover{background:var(--soft)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .hero::after{background-image:conic-gradient(#6c81a1 25%,#0000 0 50%,#6c81a1 0 75%,#0000 0)}
+/* carteles: flotan sobre la barra, no empujan el contenido ni tapan toques */
+#toasts{position:fixed;left:16px;right:16px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:5;display:grid;gap:8px;justify-items:center;pointer-events:none}
+#toasts p{margin:0;max-width:460px;border-radius:7px;padding:8px 12px;font-size:13px;font-weight:600;box-shadow:0 3px 0 #14233a33}
+#toasts p:empty{display:none}
+#msg{background:#f2b888;border:1.5px solid var(--line)}#sync{background:var(--fg);color:var(--card)}
+/* franja detrás de la hora y la batería, si Android dibuja la app por debajo */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--soft);z-index:3}
+/* configuración: filas agrupadas */
+.sheet{padding:0;width:min(440px,100vw);overflow:hidden}.sheet[open]{display:flex;flex-direction:column}
+.sheet header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 16px 10px}
+.sheet header>div{flex:1;min-width:0}.sheet header h2{font-size:19px;margin:0}
+.sheet .x,#cback{width:44px;height:44px;padding:0;flex:none;border:0;box-shadow:none;background:none;font-size:18px}
+#cback{font:700 30px/1 var(--big);margin-left:-10px}
+.body{display:grid;gap:10px;align-content:start;overflow:auto;min-height:0;padding:4px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.body h3{margin:10px 0 -2px;font-size:13px;color:var(--mut)}.body p{margin:0}
+.rows{border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}.rows+.rows{margin-top:8px}
+.rows>button{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;border:0;border-radius:0;box-shadow:none;text-align:left}
+.rows>button+button{border-top:1.5px solid var(--sep)}.rows>button>span:not(.ri){flex:1;min-width:0}
+.rows small{display:block;color:var(--mut);font-weight:400;font-size:12px;margin-top:1px;overflow:hidden;text-overflow:ellipsis}#korg small{white-space:nowrap}
+.rows>button:active{transform:none;background:var(--soft)}.rows>button:focus-visible{outline-offset:-3px}
+.ri .pi{width:22px;height:22px}.go{font:700 22px/1 var(--big);color:var(--mut);font-style:normal}
+#clist li{flex-wrap:wrap;padding:4px 4px 4px 14px;min-height:52px}#clist li:first-child{border-top:0}
+#clist li>input{flex:1;width:0;border-color:transparent;background:none;padding:8px 6px;font-weight:600}#clist li>input:focus{border-color:var(--line);background:var(--card)}
+#clist .fixed{flex:1;min-width:0;padding:6px;font-weight:600}
+#clist .bin{width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;box-shadow:none;background:none}.bin .pi{width:20px;height:20px}
+#clist .del{display:grid;gap:8px;width:100%;padding:4px 10px 8px 0}
+#cmsg{margin:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:#cae6d9;font-weight:600;font-size:13px}#cmsg:empty{display:none}
+/* ventanas de agregar y editar: en el teléfono se apoyan sobre el teclado y el botón de guardar queda a la vista */
+.form .two:has(>button){position:sticky;bottom:-16px;background:var(--card);padding:6px 0}
+@media(max-width:899px){
+ .sheet{margin:auto 0 0;max-width:none;width:100%;max-height:88dvh;border-radius:14px 14px 0 0;border-width:1.5px 0 0}
+ #addd,#dlg,#shd{margin:auto 0 0;width:100%;max-width:none;max-height:100dvh;border-radius:14px 14px 0 0;border-width:1.5px 0 0;padding:16px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+ #addd .form,#dlg .form,#shd .form{gap:8px}
+ #addd .chips,#dlg .chips,#shd .chips{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px 4px;scrollbar-width:none}
+ #addd .chips button,#dlg .chips button,#shd .chips button{flex:none;min-height:44px}
+ #chips button:last-child{order:-1;min-width:44px;justify-content:center}
+ .form .two:has(>button){bottom:calc(-12px - env(safe-area-inset-bottom,0px))}
+}
+.catw{min-width:0}
